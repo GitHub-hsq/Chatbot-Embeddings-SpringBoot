@@ -29,7 +29,7 @@ public class UserController {
     ) {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         String encodePassword = passwordEncoder.encode(password);
-        User user = new User(userId, userName, encodePassword);
+        User user = new User(userId, userName, encodePassword, "xxxxxx");
         userMapper.insert(user);
         return "添加成功！";
     }
