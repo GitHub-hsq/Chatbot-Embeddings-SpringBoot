@@ -39,7 +39,7 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeRequests(authorizeHttpRequests -> authorizeHttpRequests
-                        .mvcMatchers("/", "/user/all").permitAll()
+                        .mvcMatchers("/", "/user/account/token/","/user/account/info/","/user/account/register/").permitAll()
                         .antMatchers(HttpMethod.OPTIONS).permitAll()
                         .anyRequest().authenticated());
 
