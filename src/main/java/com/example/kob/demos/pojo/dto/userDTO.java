@@ -6,5 +6,6 @@ import lombok.Data;
 public class userDTO {
     private String username;
     private String password;
+    private String confirmedPassword;
     private String photo;
 }
