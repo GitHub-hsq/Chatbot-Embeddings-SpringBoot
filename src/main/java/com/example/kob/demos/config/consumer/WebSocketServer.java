@@ -1,5 +1,8 @@
 package com.example.kob.demos.config.consumer;
 
+import com.example.kob.demos.pojo.dto.getEmbeddingDTO;
+import com.example.kob.demos.pojo.dto.scoreResultDTO;
+import com.example.kob.demos.pojo.dto.embeddingObjectDTO;
 import com.example.kob.demos.mapper.laborembeddingsMapper;
 import com.example.kob.demos.pojo.dto.openaiRequestDTO;
 import com.alibaba.fastjson2.JSONArray;
@@ -8,12 +11,21 @@ import com.example.kob.demos.config.consumer.utils.JwtAuthentication;
 import com.example.kob.demos.mapper.UserMapper;
 import com.example.kob.demos.pojo.User;
 import com.example.kob.demos.pojo.laborembeddings;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.BodyInserters;
+import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import javax.websocket.*;
 import javax.websocket.server.PathParam;
@@ -22,13 +34,14 @@ import java.io.IOException;
 
 import java.nio.ByteBuffer;
 import java.nio.DoubleBuffer;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @ServerEndpoint("/websocket/{token}")  // 注意不要以'/'结尾
 public class WebSocketServer {
 
-    private static ConcurrentHashMap<Integer, WebSocketServer> users = new ConcurrentHashMap<>();//理解为连接池吧
+    private static ConcurrentHashMap<Long, WebSocketServer> users = new ConcurrentHashMap<>();//理解为连接池吧
     private Session session = null;
 
     private User user;
@@ -52,7 +65,7 @@ public class WebSocketServer {
     public void onOpen(Session session, @PathParam("token") String token) throws IOException {
         // 建立连接
         this.session = session;
-        Integer userId = JwtAuthentication.getUserId(token);
+        Long userId = JwtAuthentication.getUserId(token);
         this.user = userMapper.selectById(userId);
         if(this.user != null) {
             users.put(userId, this);
@@ -68,23 +81,32 @@ public class WebSocketServer {
         System.out.println("链接已关闭...");
     }
 
-
-    private void handlerSend(JSONArray datas, JSONObject config) {// 接收前端传来的信息，并调用接口返回信息给前端
-        // 处理数据并发送SSE请求
-
+    private void searchOpenAI(JSONArray data, JSONObject config) {
         openaiRequestDTO openaiRequestDto = new openaiRequestDTO();
-        openaiRequestDto.setMessages(datas);
-        openaiRequestDto.setFrequency_penalty(config.getInteger("frequency_penalty"));
+
+        openaiRequestDto.setMessages(data);
+        openaiRequestDto.setFrequency_penalty(config.getDouble("frequency_penalty"));
         openaiRequestDto.setModel(config.getString("model"));
         openaiRequestDto.setStream(config.getBoolean("stream"));
-        openaiRequestDto.setTemperature(config.getIntValue("temperature"));
-        openaiRequestDto.setTop_p(config.getIntValue("top_p"));
-        openaiRequestDto.setPresence_penalty(config.getIntValue("presence_penalty"));
+        openaiRequestDto.setTemperature(config.getDouble("temperature"));
+        openaiRequestDto.setTop_p(config.getDouble("top_p"));
+        openaiRequestDto.setPresence_penalty(config.getDouble("presence_penalty"));
+
+        // 将数据转化成JSON格式的
+        ObjectMapper objectMapper = new ObjectMapper();
+        String jsonRequest = null;
+        try {
+            jsonRequest = objectMapper.writeValueAsString(openaiRequestDto);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println("封装好的是:"+jsonRequest);
 
         WebClient webClient = WebClient.builder()
-                .baseUrl("https://api.gptacg.com")
+                .baseUrl("https://api.juheai.top")
                 .defaultHeader("Accept", "application/json")
-                .defaultHeader("Authorization", "Bearer sk-xelMFSsau8vAx93L26C4Ed9eE74d4f4bBa641bD837101232")
+                .defaultHeader("Authorization", "Bearer sk-7y2Ojeb7Sm2k3Elq9a787fD32f6b4659BeD6AbFbAb94975c")
                 .defaultHeader("Content-Type", "application/json")
                 .defaultHeader("x-requested-with", "XMLHttpRequest")
                 .build();
@@ -104,42 +126,73 @@ public class WebSocketServer {
         );
     }
 
-    @OnMessage
-    public void onMessage(String message, Session session) {// 一般把他当做路由
-        // 从Client接收消息
-//        JSONObject data = JSONObject.parseObject(message);
-//        System.out.println("解析对象后的数据:"+data);
-//        String requestType = data.getString("type");// 请求的类型
-//        if("OpenAISend".equals(requestType)) {// 处理ai的请求
-//            JSONArray dataArray = data.getJSONArray("messages"); // 解析为JSONArray
-//            JSONObject dataConfig = data.getJSONObject("config"); // 解析为JSONObject
-//            handlerSend(dataArray, dataConfig);
-//        }
-
+    private void searchEmbeddings(String searchItem) {
         try {
-            String messages = "[0.025543673, -0.0045089144, -0.0037129552,  0.038643926,  0.042840388, 0.0013125342]";
-            // 解析JSON数组字符串为double[]
-            ObjectMapper mapper = new ObjectMapper();
-            double[] array = mapper.readValue(messages, double[].class);
-
-            // 将double[]转换为byte[]
-            ByteBuffer byteBuffer = ByteBuffer.allocate(array.length * Double.BYTES);
-            DoubleBuffer doubleBuffer = byteBuffer.asDoubleBuffer();
-            doubleBuffer.put(array);
-            byte[] bytes = byteBuffer.array();
-
-            laborembeddings embeddingItem = new laborembeddings();
-
-            // 创建MyVectorTable实例并设置vector字段
-            embeddingItem.setText("第一条。");
-            embeddingItem.setVector(bytes);
-            // 保存到数据库
-            WebSocketServer.laborembeddingMapper.insert(embeddingItem);
+            List<scoreResultDTO> result = WebSocketServer.laborembeddingMapper.vectorDotProduct(searchItem);
+            System.out.println("搜索结果:"+result);
+            this.sendEmbeddingMessage(result);
 
         } catch (Exception e) {
             // 处理解析错误
-            System.out.println("出错了:"+e);
+            System.out.println("数据库搜索失败:"+e);
         }
+    }
+
+    private void handlerSend(String datas) {// 接收前端传来的信息，并调用接口返回信息给前端
+
+        WebClient webClient = WebClient.builder()
+                .baseUrl("https://api.juheai.top")
+                .defaultHeader("Accept", "application/json")
+                .defaultHeader("Authorization", "Bearer sk-7y2Ojeb7Sm2k3Elq9a787fD32f6b4659BeD6AbFbAb94975c")
+                .defaultHeader("Content-Type", "application/json")
+                .defaultHeader("x-requested-with", "XMLHttpRequest")
+                .build();
+
+        webClient.post()
+                .uri("/v1/embeddings")
+                .bodyValue(datas)
+                .retrieve()
+                .toEntity(String.class)
+                .subscribe(entity -> {
+                    HttpStatus statusCode = entity.getStatusCode();
+                    String body = entity.getBody();
+                    System.out.println("返回的状态码：" + statusCode);
+                    Gson gson = new Gson();
+                    JsonObject jsonObject = gson.fromJson(body, JsonObject.class);
+                    JsonArray dataArray = jsonObject.getAsJsonArray("data");
+                    JsonObject firstDataObject = dataArray.get(0).getAsJsonObject();
+                    JsonArray embeddingArray = firstDataObject.getAsJsonArray("embedding");
+                    String embeddingArrayAsString = gson.toJson(embeddingArray); // 将 embeddingArray 转换为 String
+                    searchEmbeddings(embeddingArrayAsString);
+                }, error -> {
+                    System.err.println("生成embedding出错: " + error.getMessage());
+                });
+
+    }
+
+    @OnMessage
+    public void onMessage(String message, Session session) {// 一般把他当做路由
+        // 从Client接收消息
+        JSONObject data = JSONObject.parseObject(message);
+        System.out.println("解析对象后的数据:"+data);
+        String requestType = data.getString("type");// 请求的类型
+        if("OpenAISend".equals(requestType)) {// 处理ai的请求
+            JSONArray dataArray = data.getJSONArray("messages"); // 解析为JSONArray
+            JSONObject dataConfig = data.getJSONObject("config"); // 解析为JSONObject
+            searchOpenAI(dataArray, dataConfig);
+        }
+
+//        if("OpenAISend".equals(requestType)) {// 处理ai的请求
+//            String dataString = data.getString("message");
+//            String embeddingModel = data.getString("model");
+//            JSONObject json = new JSONObject();
+//            json.put("input", dataString);
+//            json.put("model", embeddingModel);
+//
+//            String jsonString = json.toString();
+//            handlerSend(jsonString);
+//        }
+
     }
 
     @OnError
@@ -152,6 +205,20 @@ public class WebSocketServer {
             try {
                 this.session.getBasicRemote().sendText(message);
             }catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+    public void sendEmbeddingMessage(List<scoreResultDTO> message) {
+        synchronized (this.session) {// 异步请求，加锁
+            try {
+                StringBuilder respone = new StringBuilder();
+                respone.append("\n");
+                for (scoreResultDTO object : message) {
+                    respone.append(object.getText()+"\n\n");
+                }
+                this.session.getBasicRemote().sendText(respone.toString());
+            } catch (IOException e) {
                 e.printStackTrace();
             }
         }

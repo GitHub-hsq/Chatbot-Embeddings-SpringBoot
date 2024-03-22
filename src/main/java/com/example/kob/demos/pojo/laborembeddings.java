@@ -13,7 +13,7 @@ import javax.persistence.Lob;
 @AllArgsConstructor
 public class laborembeddings {
     @TableId(type = IdType.AUTO)
-    private Integer id;
+    private Long id;
     private String text;
     @Lob
     private byte[] vector;
