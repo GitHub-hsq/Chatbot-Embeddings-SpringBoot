@@ -41,6 +41,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @ServerEndpoint("/websocket/{token}")  // 注意不要以'/'结尾
 public class WebSocketServer {
 
+    private static WebClient webClient = WebClient.builder()
+            .baseUrl("https://api.juheai.top")
+            .defaultHeader("Accept", "application/json")
+            .defaultHeader("Authorization", "Bearer sk-7y2Ojeb7Sm2k3Elq9a787fD32f6b4659BeD6AbFbAb94975c")
+            .defaultHeader("Content-Type", "application/json")
+            .defaultHeader("x-requested-with", "XMLHttpRequest")
+            .build();
+
     private static ConcurrentHashMap<Long, WebSocketServer> users = new ConcurrentHashMap<>();//理解为连接池吧
     private Session session = null;
 
@@ -93,15 +101,13 @@ public class WebSocketServer {
         openaiRequestDto.setPresence_penalty(config.getDouble("presence_penalty"));
 
         // 将数据转化成JSON格式的
-        ObjectMapper objectMapper = new ObjectMapper();
-        String jsonRequest = null;
-        try {
-            jsonRequest = objectMapper.writeValueAsString(openaiRequestDto);
-        } catch (JsonProcessingException e) {
-            e.printStackTrace();
-        }
-
-        System.out.println("封装好的是:"+jsonRequest);
+//        ObjectMapper objectMapper = new ObjectMapper();
+//        String jsonRequest = null;
+//        try {
+//            jsonRequest = objectMapper.writeValueAsString(openaiRequestDto);
+//        } catch (JsonProcessingException e) {
+//            e.printStackTrace();
+//        }
 
         WebClient webClient = WebClient.builder()
                 .baseUrl("https://api.juheai.top")
@@ -122,15 +128,24 @@ public class WebSocketServer {
         responseFlux.subscribe(// 订阅，WebClient 是异步的
                 this::sendMessage,
                 Throwable::printStackTrace, // 处理错误的情况
-                () -> System.out.println("接收结束。。。") // 流完成时的操作
+                () -> System.out.println("\n") // 流完成时的操作
         );
     }
 
-    private void searchEmbeddings(String searchItem) {
+    private void searchEmbeddings(String question, String searchItem, JSONArray data, JSONObject config) {
         try {
             List<scoreResultDTO> result = WebSocketServer.laborembeddingMapper.vectorDotProduct(searchItem);
-            System.out.println("搜索结果:"+result);
-            this.sendEmbeddingMessage(result);
+            StringBuilder response = new StringBuilder();
+            response.append("Use the following articles to answer follow-up questions：\n\n");
+            for (scoreResultDTO object : result) {
+                response.append("Wikipedia article section: "+object.getText()+"\n\n");
+            }
+            response.append("Question：").append(JSONObject.parseObject(question).getString("input"));
+            JSONObject object = new JSONObject();
+            object.put("role", "user");
+            object.put("content", response);
+            data.add(object);
+            searchOpenAI(data, config);
 
         } catch (Exception e) {
             // 处理解析错误
@@ -138,7 +153,7 @@ public class WebSocketServer {
         }
     }
 
-    private void handlerSend(String datas) {// 接收前端传来的信息，并调用接口返回信息给前端
+    private void handlerEmbeddingData(String datas, JSONArray data, JSONObject config) {// 将数据embedding
 
         WebClient webClient = WebClient.builder()
                 .baseUrl("https://api.juheai.top")
@@ -163,7 +178,7 @@ public class WebSocketServer {
                     JsonObject firstDataObject = dataArray.get(0).getAsJsonObject();
                     JsonArray embeddingArray = firstDataObject.getAsJsonArray("embedding");
                     String embeddingArrayAsString = gson.toJson(embeddingArray); // 将 embeddingArray 转换为 String
-                    searchEmbeddings(embeddingArrayAsString);
+                    searchEmbeddings(datas, embeddingArrayAsString, data, config);// 将问题和embedding的结果发送给它处理
                 }, error -> {
                     System.err.println("生成embedding出错: " + error.getMessage());
                 });
@@ -182,16 +197,19 @@ public class WebSocketServer {
             searchOpenAI(dataArray, dataConfig);
         }
 
-//        if("OpenAISend".equals(requestType)) {// 处理ai的请求
-//            String dataString = data.getString("message");
-//            String embeddingModel = data.getString("model");
-//            JSONObject json = new JSONObject();
-//            json.put("input", dataString);
-//            json.put("model", embeddingModel);
-//
-//            String jsonString = json.toString();
-//            handlerSend(jsonString);
-//        }
+        if("OpenAISendData".equals(requestType)) {// 处理链接数据搜索的请求
+            JSONArray dataArray = data.getJSONArray("messages"); // 解析为JSONArray
+            JSONObject dataConfig = data.getJSONObject("config"); // 解析为JSONObject
+
+            String question = data.getString("question");
+            String embeddingModel = data.getString("embeddingModel");
+            JSONObject json = new JSONObject();
+            json.put("input", question);
+            json.put("model", embeddingModel);
+
+            String jsonString = json.toString();
+            handlerEmbeddingData(jsonString, dataArray, dataConfig);
+        }
 
     }
 
