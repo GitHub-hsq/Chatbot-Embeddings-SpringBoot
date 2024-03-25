@@ -1,8 +1,7 @@
 package com.example.kob.demos.config.consumer;
 
-import com.example.kob.demos.pojo.dto.getEmbeddingDTO;
+
 import com.example.kob.demos.pojo.dto.scoreResultDTO;
-import com.example.kob.demos.pojo.dto.embeddingObjectDTO;
 import com.example.kob.demos.mapper.laborembeddingsMapper;
 import com.example.kob.demos.pojo.dto.openaiRequestDTO;
 import com.alibaba.fastjson2.JSONArray;
@@ -10,44 +9,25 @@ import com.alibaba.fastjson2.JSONObject;
 import com.example.kob.demos.config.consumer.utils.JwtAuthentication;
 import com.example.kob.demos.mapper.UserMapper;
 import com.example.kob.demos.pojo.User;
-import com.example.kob.demos.pojo.laborembeddings;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+import com.example.kob.demos.service.impl.dataembedding.account.setEmbeddingServiceImpl;
+
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.BodyInserters;
-import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 import javax.websocket.*;
 import javax.websocket.server.PathParam;
 import javax.websocket.server.ServerEndpoint;
 import java.io.IOException;
 
-import java.nio.ByteBuffer;
-import java.nio.DoubleBuffer;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @ServerEndpoint("/websocket/{token}")  // 注意不要以'/'结尾
 public class WebSocketServer {
-
-    private static WebClient webClient = WebClient.builder()
-            .baseUrl("https://api.juheai.top")
-            .defaultHeader("Accept", "application/json")
-            .defaultHeader("Authorization", "Bearer sk-7y2Ojeb7Sm2k3Elq9a787fD32f6b4659BeD6AbFbAb94975c")
-            .defaultHeader("Content-Type", "application/json")
-            .defaultHeader("x-requested-with", "XMLHttpRequest")
-            .build();
 
     private static ConcurrentHashMap<Long, WebSocketServer> users = new ConcurrentHashMap<>();//理解为连接池吧
     private Session session = null;
@@ -90,6 +70,7 @@ public class WebSocketServer {
     }
 
     private void searchOpenAI(JSONArray data, JSONObject config) {
+
         openaiRequestDTO openaiRequestDto = new openaiRequestDTO();
 
         openaiRequestDto.setMessages(data);
@@ -100,6 +81,7 @@ public class WebSocketServer {
         openaiRequestDto.setTop_p(config.getDouble("top_p"));
         openaiRequestDto.setPresence_penalty(config.getDouble("presence_penalty"));
 
+        System.out.println("最后传递的参数是"+openaiRequestDto);
         // 将数据转化成JSON格式的
 //        ObjectMapper objectMapper = new ObjectMapper();
 //        String jsonRequest = null;
@@ -108,6 +90,8 @@ public class WebSocketServer {
 //        } catch (JsonProcessingException e) {
 //            e.printStackTrace();
 //        }
+
+
 
         WebClient webClient = WebClient.builder()
                 .baseUrl("https://api.juheai.top")
@@ -138,13 +122,18 @@ public class WebSocketServer {
             StringBuilder response = new StringBuilder();
             response.append("Use the following articles to answer follow-up questions：\n\n");
             for (scoreResultDTO object : result) {
-                response.append("Wikipedia article section: "+object.getText()+"\n\n");
+                response.append("Wikipedia article section: ").append(object.getText()).append("\n\n");
             }
             response.append("Question：").append(JSONObject.parseObject(question).getString("input"));
+           // System.out.println("数据库搜索的内容: \n"+response);
             JSONObject object = new JSONObject();
             object.put("role", "user");
             object.put("content", response);
-            data.add(object);
+            data.add(object);// 将合成的内容添加进去后需要把原来的问题删除掉
+            JSONObject object1 = new JSONObject();
+            object1.put("role", "user");
+            object1.put("content", JSONObject.parseObject(question).getString("input") + "\n");
+            data.remove(object1);
             searchOpenAI(data, config);
 
         } catch (Exception e) {
@@ -169,16 +158,8 @@ public class WebSocketServer {
                 .retrieve()
                 .toEntity(String.class)
                 .subscribe(entity -> {
-                    HttpStatus statusCode = entity.getStatusCode();
                     String body = entity.getBody();
-                    System.out.println("返回的状态码：" + statusCode);
-                    Gson gson = new Gson();
-                    JsonObject jsonObject = gson.fromJson(body, JsonObject.class);
-                    JsonArray dataArray = jsonObject.getAsJsonArray("data");
-                    JsonObject firstDataObject = dataArray.get(0).getAsJsonObject();
-                    JsonArray embeddingArray = firstDataObject.getAsJsonArray("embedding");
-                    String embeddingArrayAsString = gson.toJson(embeddingArray); // 将 embeddingArray 转换为 String
-                    searchEmbeddings(datas, embeddingArrayAsString, data, config);// 将问题和embedding的结果发送给它处理
+                    searchEmbeddings(datas, setEmbeddingServiceImpl.stringToEmbeddingObject(body), data, config);// 将问题和embedding的结果发送给它处理
                 }, error -> {
                     System.err.println("生成embedding出错: " + error.getMessage());
                 });
@@ -189,7 +170,7 @@ public class WebSocketServer {
     public void onMessage(String message, Session session) {// 一般把他当做路由
         // 从Client接收消息
         JSONObject data = JSONObject.parseObject(message);
-        System.out.println("解析对象后的数据:"+data);
+        //System.out.println("解析对象后的数据:"+data);
         String requestType = data.getString("type");// 请求的类型
         if("OpenAISend".equals(requestType)) {// 处理ai的请求
             JSONArray dataArray = data.getJSONArray("messages"); // 解析为JSONArray
