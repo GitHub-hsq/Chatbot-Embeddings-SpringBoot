@@ -133,7 +133,7 @@ public class WebSocketServer {
             JSONObject object1 = new JSONObject();
             object1.put("role", "user");
             object1.put("content", JSONObject.parseObject(question).getString("input") + "\n");
-            data.remove(object1);
+           // data.remove(object1);
             searchOpenAI(data, config);
 
         } catch (Exception e) {

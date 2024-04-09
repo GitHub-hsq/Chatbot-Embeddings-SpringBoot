@@ -39,7 +39,7 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeRequests(authorizeHttpRequests -> authorizeHttpRequests
-                        .mvcMatchers("/user/account/token/","/user/account/info/","/user/account/register/").permitAll()
+                        .mvcMatchers("/api/user/account/token/","/api/user/account/info/","/api/user/account/register/", "/api/uploadfile").permitAll()
                         .antMatchers(HttpMethod.OPTIONS).permitAll()
                         .antMatchers("/websocket/**").permitAll() // 允许所有用户访问 WebSocket 路径
                         .anyRequest().authenticated());

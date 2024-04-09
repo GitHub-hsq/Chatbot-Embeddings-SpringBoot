@@ -14,11 +14,11 @@ public class LoginController {
     @Autowired
     private LoginService loginService;
 
-    @PostMapping("/user/account/token/")
+    @PostMapping("/api/user/account/token/")
     public Map<String, String> getToken(@RequestBody userDTO user) {
         String username = user.getUsername();
         String password = user.getPassword();
-        System.out.println(username+"xxxx"+password);
+        System.out.println("登录账户："+username+"xxxx"+password);
         return loginService.getToken(username, password);
     }
 }

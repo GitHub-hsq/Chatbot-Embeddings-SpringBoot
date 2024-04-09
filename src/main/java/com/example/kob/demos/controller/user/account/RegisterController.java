@@ -14,7 +14,7 @@ public class RegisterController {
     @Autowired
     private RegisterService registerService;
 
-    @PostMapping("/user/account/register/")
+    @PostMapping("/api/user/account/register/")
     public Map<String, String> register(@RequestBody userDTO user) {
         String username = user.getUsername();
         String password = user.getPassword();

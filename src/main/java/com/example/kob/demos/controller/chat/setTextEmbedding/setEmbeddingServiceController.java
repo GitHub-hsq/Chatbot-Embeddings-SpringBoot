@@ -15,7 +15,7 @@ public class setEmbeddingServiceController {
     @Autowired
     private setEmbeddingService service;
 
-    @PostMapping("/chat/uploadText")
+    @PostMapping("/api/chat/uploadText")
     public Mono<Map<String, String>> setEmbedding(@RequestBody getEmbeddingDTO objectDTO) {
         // 可能要先计算token或者长度，不能太长
 
