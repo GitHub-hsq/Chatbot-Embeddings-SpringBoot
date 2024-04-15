@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -19,6 +20,8 @@ public class LoginServiceImpl implements LoginService {
     private AuthenticationManager authenticationManager;
     @Override
     public Map<String, String> getToken(String username, String password) {
+        Map<String, String> map = new HashMap<>();
+        try {
         UsernamePasswordAuthenticationToken authenticationToken =
                 new UsernamePasswordAuthenticationToken(username, password);
         // 验证账户并自动处理异常
@@ -28,10 +31,14 @@ public class LoginServiceImpl implements LoginService {
         User user = loginUser.getUser();// 将用户取出
 
         String jwt = JwtUtil.createJWT(user.getId().toString());
-        Map<String, String> map = new HashMap<>();
+
         map.put("message", "success");
         map.put("token", jwt);
-
+        } catch (AuthenticationException e) {
+            // 登录失败，获取失败原因
+            map.put("message", "error");
+            map.put("reason", e.getMessage());
+        }
         return map;
     }
 }

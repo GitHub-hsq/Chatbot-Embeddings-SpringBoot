@@ -68,9 +68,9 @@ public class RegisterServiceImpl implements RegisterService {
         }
 
         String encodedPassword = passwordEncoder.encode(password);
-        String photo = "https://image.meiye.art/pic_rW6xXxINXLaf69yU3xNoV";
+        String photo = "https://picx.zhimg.com/v2-5c1e3043809e42d07844ed024e3af6e8_1440w.jpg?source=32738c0c";
 
-        User user = new User(null, username, encodedPassword, photo);
+        User user = new User(null, username, encodedPassword, photo,"他/她太懒了，什么也没有写 .");
         userMapper.insert(user);
         map.put("message", "success");
 

@@ -4,5 +4,6 @@ public enum uploadFileTypeDTO {
     md,
     txt,
     doc,
+    docx,
     pdf
 }

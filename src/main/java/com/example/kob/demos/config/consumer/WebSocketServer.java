@@ -66,7 +66,7 @@ public class WebSocketServer {
     @OnClose
     public void onClose() {
         // 关闭链接
-        System.out.println("链接已关闭...");
+
     }
 
     private void searchOpenAI(JSONArray data, JSONObject config) {
