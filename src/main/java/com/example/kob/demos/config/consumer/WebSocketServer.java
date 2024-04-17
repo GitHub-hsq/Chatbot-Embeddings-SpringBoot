@@ -9,10 +9,14 @@ import com.alibaba.fastjson2.JSONObject;
 import com.example.kob.demos.config.consumer.utils.JwtAuthentication;
 import com.example.kob.demos.mapper.UserMapper;
 import com.example.kob.demos.pojo.User;
+import com.example.kob.demos.pojo.dto.searchEmbeddingObjextDTO;
 import com.example.kob.demos.service.impl.dataembedding.account.setEmbeddingServiceImpl;
 
+import com.example.kob.demos.service.impl.utils.UserDetailsImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
@@ -55,6 +59,7 @@ public class WebSocketServer {
         this.session = session;
         Long userId = JwtAuthentication.getUserId(token);
         this.user = userMapper.selectById(userId);
+
         if(this.user != null) {
             users.put(userId, this);
         } else {
@@ -118,7 +123,8 @@ public class WebSocketServer {
 
     private void searchEmbeddings(String question, String searchItem, JSONArray data, JSONObject config) {
         try {
-            List<scoreResultDTO> result = WebSocketServer.laborembeddingMapper.vectorDotProduct(searchItem);
+            searchEmbeddingObjextDTO objextDTO = new searchEmbeddingObjextDTO(searchItem, this.user.getId());
+            List<scoreResultDTO> result = WebSocketServer.laborembeddingMapper.vectorDotProduct(objextDTO);
             StringBuilder response = new StringBuilder();
             response.append("Use the following articles to answer follow-up questions：\n\n");
             for (scoreResultDTO object : result) {

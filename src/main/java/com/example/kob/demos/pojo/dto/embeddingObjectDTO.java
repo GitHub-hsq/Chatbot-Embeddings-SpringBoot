@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 public class embeddingObjectDTO {
     String text;
     String vectorText;
+    Long userid;
 }

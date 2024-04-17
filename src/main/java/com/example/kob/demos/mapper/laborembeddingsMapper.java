@@ -1,22 +1,28 @@
 package com.example.kob.demos.mapper;
 
-import com.example.kob.demos.pojo.dto.scoreResultDTO;
+import com.example.kob.demos.pojo.dto.*;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.example.kob.demos.pojo.laborembeddings;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
-import com.example.kob.demos.pojo.dto.embeddingObjectDTO;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
 public interface laborembeddingsMapper extends BaseMapper<laborembeddings> {
 
-    @Insert("insert into laborembeddings (text, vector) values (#{text}, JSON_ARRAY_PACK(#{vectorText}))")
+    @Insert("insert into laborembeddings (text, vector, userid) values (#{text}, JSON_ARRAY_PACK(#{vectorText}), #{userid})")
     int vectorInsertMethod(embeddingObjectDTO object);
 
     @Select("SELECT text, DOT_PRODUCT(vector, JSON_ARRAY_PACK(#{vectorText})) AS score\n" +
-            "FROM laborembeddings\n" +
+            "FROM (SELECT text, vector FROM laborembeddings WHERE userid = #{userid}) AS filtered\n" +
             "ORDER BY score DESC\n" +
             "LIMIT 3;")
-    List<scoreResultDTO> vectorDotProduct(String vectorText);
+    List<scoreResultDTO> vectorDotProduct(searchEmbeddingObjextDTO objextDTO);
+
+    @Select("SELECT id,text FROM laborembeddings WHERE userid = #{userid}")
+    List<getDocumentsObjectDTO> getDocuments(Long userid);
+
+//    @Delete("DELETE FROM laborembeddings WHERE userid = #{userid} AND id IN (#{ids})")
+//    int deleteDocuments(deleteDocumentsDTO deleteObject);
 }

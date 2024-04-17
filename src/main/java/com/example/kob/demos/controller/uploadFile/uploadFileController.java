@@ -101,7 +101,6 @@ public class uploadFileController {
                     getEmbeddingDTO obj = new getEmbeddingDTO("text-embedding-3-small", fileText);
                     return service.setTextEmbedding(obj)
                             .map(resultMap -> {
-                                System.out.println("获取到的结果：" + resultMap);
                                 if ("200 OK".equals(resultMap.get("status"))) {
                                     result.put("status", "success");
                                     result.put("message", "文件处理成功");

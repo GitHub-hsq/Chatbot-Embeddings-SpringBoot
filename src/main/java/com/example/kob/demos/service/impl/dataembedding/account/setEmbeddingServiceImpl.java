@@ -1,12 +1,16 @@
 package com.example.kob.demos.service.impl.dataembedding.account;
 
+import com.example.kob.demos.pojo.User;
 import com.example.kob.demos.pojo.dto.getEmbeddingDTO;
 import com.example.kob.demos.service.dataembedding.account.setEmbeddingService;
+import com.example.kob.demos.service.impl.utils.UserDetailsImpl;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import com.example.kob.demos.mapper.laborembeddingsMapper;
@@ -30,6 +34,13 @@ public class setEmbeddingServiceImpl implements setEmbeddingService {
             .build();
     @Override
     public Mono<Map<String, String>> setTextEmbedding(getEmbeddingDTO objectDTO) {
+        // 自动从上下文中提取用户信息
+        UsernamePasswordAuthenticationToken authenticationToken =
+                (UsernamePasswordAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+
+        UserDetailsImpl loginUser = (UserDetailsImpl) authenticationToken.getPrincipal();
+        User user = loginUser.getUser();
+        Long userid = user.getId();// 后续需要根据id进行操作
         return webClient.post()
                 .uri("/v1/embeddings")
                 .bodyValue(objectDTO)
@@ -39,7 +50,7 @@ public class setEmbeddingServiceImpl implements setEmbeddingService {
                     HttpStatus statusCode = entity.getStatusCode();
                     String body = entity.getBody();
                     String embeddingArrayAsString = stringToEmbeddingObject(body);
-                    embeddingObjectDTO embeddingObject = new embeddingObjectDTO(objectDTO.getInput(), embeddingArrayAsString);
+                    embeddingObjectDTO embeddingObject = new embeddingObjectDTO(objectDTO.getInput(), embeddingArrayAsString, userid);
                     embeddingsMapper.vectorInsertMethod(embeddingObject);
                     Map<String, String> result = new HashMap<>();
                     result.put("message", embeddingArrayAsString);
