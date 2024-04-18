@@ -11,5 +11,5 @@ import java.util.List;
 @NoArgsConstructor
 public class deleteDocumentsDTO {
     Long userid;// 哪个用户的文档
-    List<Long> ids;// 需要删除哪些文档
+    Long[] ids;// 需要删除哪些文档
 }

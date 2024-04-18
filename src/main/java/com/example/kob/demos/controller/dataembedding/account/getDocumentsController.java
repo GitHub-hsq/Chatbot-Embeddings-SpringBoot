@@ -19,7 +19,7 @@ public class getDocumentsController {
     private getDocumentsService getDocuments;
 
     @GetMapping("/api/embeddings/getdocuments")
-    public ResponseEntity<List<getDocumentsObjectDTO>> getDocument(@RequestParam("userid") Long userId) {
-        return getDocuments.getDocuments(userId);
+    public ResponseEntity<List<getDocumentsObjectDTO>> getDocument() {
+        return getDocuments.getDocuments();
     }
 }

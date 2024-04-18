@@ -6,5 +6,5 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 public interface getDocumentsService {
-    ResponseEntity<List<getDocumentsObjectDTO>> getDocuments(Long userid);
+    ResponseEntity<List<getDocumentsObjectDTO>> getDocuments();
 }

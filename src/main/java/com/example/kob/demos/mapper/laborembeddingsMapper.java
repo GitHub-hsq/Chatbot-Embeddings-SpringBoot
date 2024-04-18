@@ -23,6 +23,13 @@ public interface laborembeddingsMapper extends BaseMapper<laborembeddings> {
     @Select("SELECT id,text FROM laborembeddings WHERE userid = #{userid}")
     List<getDocumentsObjectDTO> getDocuments(Long userid);
 
-//    @Delete("DELETE FROM laborembeddings WHERE userid = #{userid} AND id IN (#{ids})")
-//    int deleteDocuments(deleteDocumentsDTO deleteObject);
+    @Delete("<script>" +
+            "DELETE FROM laborembeddings " +
+            "WHERE userid = #{userid} " +
+            "AND id IN " +
+            "<foreach item='item' collection='ids' open='(' separator=',' close=')'>" +
+            "#{item}" +
+            "</foreach>" +
+            "</script>")
+    int deleteDocuments(deleteDocumentsDTO deleteObject);
 }
