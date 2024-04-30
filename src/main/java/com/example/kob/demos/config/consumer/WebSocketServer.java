@@ -1,6 +1,8 @@
 package com.example.kob.demos.config.consumer;
 
 
+import com.example.kob.demos.mapper.ChatHistoryMapper;
+import com.example.kob.demos.pojo.chathistory;
 import com.example.kob.demos.pojo.dto.scoreResultDTO;
 import com.example.kob.demos.mapper.laborembeddingsMapper;
 import com.example.kob.demos.pojo.dto.openaiRequestDTO;
@@ -42,13 +44,19 @@ public class WebSocketServer {
 
     private static laborembeddingsMapper laborembeddingMapper;
 
+    private static ChatHistoryMapper chatHistoryMapper;
+
     @Autowired
     public void setUserMapper(UserMapper userMapper) {
         WebSocketServer.userMapper = userMapper;// 这里手动注入
-    }@Autowired
-
+    }
+    @Autowired
     public void setlaborembeddingMapper(laborembeddingsMapper laborembeddingMapper) {
         WebSocketServer.laborembeddingMapper = laborembeddingMapper;// 这里手动注入
+    }
+    @Autowired
+    public void setChatHistoryMapper(ChatHistoryMapper chatHistoryMapper) {
+        WebSocketServer.chatHistoryMapper = chatHistoryMapper;// 这里手动注入
     }
 
 
@@ -87,16 +95,6 @@ public class WebSocketServer {
         openaiRequestDto.setPresence_penalty(config.getDouble("presence_penalty"));
 
         System.out.println("最后传递的参数是"+openaiRequestDto);
-        // 将数据转化成JSON格式的
-//        ObjectMapper objectMapper = new ObjectMapper();
-//        String jsonRequest = null;
-//        try {
-//            jsonRequest = objectMapper.writeValueAsString(openaiRequestDto);
-//        } catch (JsonProcessingException e) {
-//            e.printStackTrace();
-//        }
-
-
 
         WebClient webClient = WebClient.builder()
                 .baseUrl("https://api.juheai.top")
@@ -117,7 +115,8 @@ public class WebSocketServer {
         responseFlux.subscribe(// 订阅，WebClient 是异步的
                 this::sendMessage,
                 Throwable::printStackTrace, // 处理错误的情况
-                () -> System.out.println("\n") // 流完成时的操作
+                () -> System.out.println("\n")// 流完成时的操作:通知方法存入回答的内容
+
         );
     }
 
@@ -176,7 +175,9 @@ public class WebSocketServer {
     public void onMessage(String message, Session session) {// 一般把他当做路由
         // 从Client接收消息
         JSONObject data = JSONObject.parseObject(message);
-        //System.out.println("解析对象后的数据:"+data);
+       // System.out.println("解析对象后的数据:"+data);
+//        chathistory histryItem = new chathistory(null, user.getId(), data.getString("question"),data.getDate("datatime"));
+//        WebSocketServer.chatHistoryMapper.insert(histryItem);
         String requestType = data.getString("type");// 请求的类型
         if("OpenAISend".equals(requestType)) {// 处理ai的请求
             JSONArray dataArray = data.getJSONArray("messages"); // 解析为JSONArray
@@ -214,6 +215,7 @@ public class WebSocketServer {
             }
         }
     }
+
     public void sendEmbeddingMessage(List<scoreResultDTO> message) {
         synchronized (this.session) {// 异步请求，加锁
             try {
