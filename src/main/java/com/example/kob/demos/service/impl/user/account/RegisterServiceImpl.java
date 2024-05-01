@@ -1,8 +1,12 @@
 package com.example.kob.demos.service.impl.user.account;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.example.kob.demos.mapper.RoleMapper;
 import com.example.kob.demos.mapper.UserMapper;
+import com.example.kob.demos.mapper.UserRoleMapper;
 import com.example.kob.demos.pojo.User;
+import com.example.kob.demos.pojo.role;
+import com.example.kob.demos.pojo.userrole;
 import com.example.kob.demos.service.user.account.RegisterService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,6 +20,12 @@ import java.util.Map;
 public class RegisterServiceImpl implements RegisterService {
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private RoleMapper roleMapper;
+
+    @Autowired
+    private UserRoleMapper userRoleMapper;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -72,6 +82,10 @@ public class RegisterServiceImpl implements RegisterService {
 
         User user = new User(null, username, encodedPassword, photo,"他/她太懒了，什么也没有写 .");
         userMapper.insert(user);
+        User us = userMapper.getUser(username);
+        role re = roleMapper.getPersona("普通用户");
+        userrole ur = new userrole(re.getId(), us.getId());
+        userRoleMapper.insert(ur);
         map.put("message", "success");
 
         return map;

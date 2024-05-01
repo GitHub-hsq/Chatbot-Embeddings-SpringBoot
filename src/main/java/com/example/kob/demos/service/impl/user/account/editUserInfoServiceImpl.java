@@ -47,7 +47,6 @@ public class editUserInfoServiceImpl implements EditUserInfoService {
             }
 
             if (users.getPassword() != null && !users.getPassword().isEmpty()) {
-                System.out.println("新密码是:"+users.getPassword());
                 if(!passwordEncoder.matches(users.getPassword(), user.getPassword())) {
                     String newPassword = passwordEncoder.encode(users.getPassword());
                     updateWrapper.set("password", newPassword);

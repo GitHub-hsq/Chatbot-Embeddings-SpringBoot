@@ -46,7 +46,7 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         User user = userMapper.selectById(Long.parseLong(userid));
 
         if (user == null) {
-            throw new RuntimeException("用户名未登录");
+            throw new RuntimeException("用户不存在，非法操作");
         }
 
         UserDetailsImpl loginUser = new UserDetailsImpl(user);
