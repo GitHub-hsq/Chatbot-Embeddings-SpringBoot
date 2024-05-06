@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 public class getDocumentsObjectDTO {
     Long id;
     String text;
+    String documentType;
 }

@@ -2,6 +2,7 @@ package com.example.kob.demos.config.consumer;
 
 
 import com.example.kob.demos.mapper.ChatHistoryMapper;
+import com.example.kob.demos.mapper.UserRoleMapper;
 import com.example.kob.demos.pojo.chathistory;
 import com.example.kob.demos.pojo.dto.scoreResultDTO;
 import com.example.kob.demos.mapper.laborembeddingsMapper;
@@ -44,7 +45,7 @@ public class WebSocketServer {
 
     private static laborembeddingsMapper laborembeddingMapper;
 
-    private static ChatHistoryMapper chatHistoryMapper;
+    private static UserRoleMapper userRoleMapper;
 
     @Autowired
     public void setUserMapper(UserMapper userMapper) {
@@ -55,8 +56,8 @@ public class WebSocketServer {
         WebSocketServer.laborembeddingMapper = laborembeddingMapper;// 这里手动注入
     }
     @Autowired
-    public void setChatHistoryMapper(ChatHistoryMapper chatHistoryMapper) {
-        WebSocketServer.chatHistoryMapper = chatHistoryMapper;// 这里手动注入
+    public void setUserRoleMapper(UserRoleMapper userRoleMapper) {
+        WebSocketServer.userRoleMapper = userRoleMapper;// 这里手动注入
     }
 
 
@@ -122,8 +123,17 @@ public class WebSocketServer {
 
     private void searchEmbeddings(String question, String searchItem, JSONArray data, JSONObject config) {
         try {
+            String Persona = userRoleMapper.getUserPersona(this.user.getId());
             searchEmbeddingObjextDTO objextDTO = new searchEmbeddingObjextDTO(searchItem, this.user.getId());
-            List<scoreResultDTO> result = WebSocketServer.laborembeddingMapper.vectorDotProduct(objextDTO);
+           // List<scoreResultDTO> result = WebSocketServer.laborembeddingMapper.vectorDotProduct(objextDTO);
+            List<scoreResultDTO> result;
+            if(Persona.equals("管理员") || Persona.equals("超级管理员")) {
+                // 匹配管理层公开和全员公开的内容
+                result = WebSocketServer.laborembeddingMapper.vectorDotProduct2(objextDTO);
+            } else {
+                // 匹配私人和全员公开的内容
+                result = WebSocketServer.laborembeddingMapper.vectorDotProduct1(objextDTO);
+            }
             StringBuilder response = new StringBuilder();
             response.append("Use the following articles to answer follow-up questions：\n\n");
             for (scoreResultDTO object : result) {

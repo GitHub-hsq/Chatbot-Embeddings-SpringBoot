@@ -17,4 +17,6 @@ public class laborembeddings {
     private String text;
     @Lob
     private byte[] vector;
+    private Long userid;
+    private String documentType;
 }

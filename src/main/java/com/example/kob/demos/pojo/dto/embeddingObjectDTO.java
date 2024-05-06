@@ -11,4 +11,5 @@ public class embeddingObjectDTO {
     String text;
     String vectorText;
     Long userid;
+    String documentType;// 公开还是私密
 }

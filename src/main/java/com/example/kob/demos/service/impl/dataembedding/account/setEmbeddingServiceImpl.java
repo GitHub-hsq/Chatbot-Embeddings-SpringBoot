@@ -1,5 +1,6 @@
 package com.example.kob.demos.service.impl.dataembedding.account;
 
+import com.example.kob.demos.mapper.UserRoleMapper;
 import com.example.kob.demos.pojo.User;
 import com.example.kob.demos.pojo.dto.getEmbeddingDTO;
 import com.example.kob.demos.service.dataembedding.account.setEmbeddingService;
@@ -25,6 +26,9 @@ public class setEmbeddingServiceImpl implements setEmbeddingService {
     @Autowired
     private laborembeddingsMapper embeddingsMapper;
 
+    @Autowired
+    private UserRoleMapper userRoleMapper;
+
     private static WebClient webClient = WebClient.builder()
             .baseUrl("https://api.juheai.top")
             .defaultHeader("Accept", "application/json")
@@ -41,6 +45,15 @@ public class setEmbeddingServiceImpl implements setEmbeddingService {
         UserDetailsImpl loginUser = (UserDetailsImpl) authenticationToken.getPrincipal();
         User user = loginUser.getUser();
         Long userid = user.getId();// 后续需要根据id进行操作
+
+        String Persona = userRoleMapper.getUserPersona(userid);
+        String documentType;
+        if(Persona.equals("管理员") || Persona.equals("超级管理员")) {
+            documentType = "管理层公开";
+        } else {
+            documentType = "私人";
+        }
+
         return webClient.post()
                 .uri("/v1/embeddings")
                 .bodyValue(objectDTO)
@@ -50,7 +63,7 @@ public class setEmbeddingServiceImpl implements setEmbeddingService {
                     HttpStatus statusCode = entity.getStatusCode();
                     String body = entity.getBody();
                     String embeddingArrayAsString = stringToEmbeddingObject(body);
-                    embeddingObjectDTO embeddingObject = new embeddingObjectDTO(objectDTO.getInput(), embeddingArrayAsString, userid);
+                    embeddingObjectDTO embeddingObject = new embeddingObjectDTO(objectDTO.getInput(), embeddingArrayAsString, userid, documentType);
                     embeddingsMapper.vectorInsertMethod(embeddingObject);
                     Map<String, String> result = new HashMap<>();
                     result.put("message", embeddingArrayAsString);
