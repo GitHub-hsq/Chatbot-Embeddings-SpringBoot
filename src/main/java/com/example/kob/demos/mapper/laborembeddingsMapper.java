@@ -6,6 +6,7 @@ import com.example.kob.demos.pojo.laborembeddings;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Select;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -50,11 +51,12 @@ public interface laborembeddingsMapper extends BaseMapper<laborembeddings> {
 
     @Delete("<script>" +
             "DELETE FROM laborembeddings " +
-            "WHERE documentType = '全员公开' OR documentType = '管理层公开'" +
+            "WHERE (documentType = '全员公开' OR documentType = '管理层公开')" +
             "AND id IN " +
             "<foreach item='item' collection='ids' open='(' separator=',' close=')'>" +
             "#{item}" +
             "</foreach>" +
             "</script>")
     int deleteGLYDocuments(deleteDocumentsDTO deleteObject);
+
 }

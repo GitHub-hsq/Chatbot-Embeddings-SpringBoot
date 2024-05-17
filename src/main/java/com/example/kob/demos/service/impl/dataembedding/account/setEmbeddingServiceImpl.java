@@ -49,7 +49,8 @@ public class setEmbeddingServiceImpl implements setEmbeddingService {
         String Persona = userRoleMapper.getUserPersona(userid);
         String documentType;
         if(Persona.equals("管理员") || Persona.equals("超级管理员")) {
-            documentType = "管理层公开";
+           // documentType = "管理层公开";
+            documentType = "全员公开";
         } else {
             documentType = "私人";
         }
