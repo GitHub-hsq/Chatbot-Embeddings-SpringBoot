@@ -36,8 +36,18 @@ public interface laborembeddingsMapper extends BaseMapper<laborembeddings> {
     @Select("SELECT id,text,documentType FROM laborembeddings WHERE userid = #{userid}")
     List<getDocumentsObjectDTO> getDocuments(Long userid);// 普通用户获取文档
 
-    @Select("SELECT id,text,documentType FROM laborembeddings WHERE documentType = '全员公开' OR documentType = '管理层公开'")
-    List<getDocumentsObjectDTO> getGLDocuments(Long userid);// 管理层获取文档
+//    @Select("SELECT id,text,documentType FROM laborembeddings WHERE documentType = '全员公开' OR documentType = '管理层公开'")
+//    List<getDocumentsObjectDTO> getGLDocuments(Long userid);// 管理层获取文档
+    @Select("SELECT id, text, documentType " +
+            "FROM laborembeddings " +
+            "WHERE documentType = '全员公开' OR documentType = '管理层公开' " +
+            "ORDER BY CASE documentType " +
+            "    WHEN '管理层公开' THEN 1 " +
+            "    WHEN '全员公开' THEN 2 " +
+            "    ELSE 3 " +
+            "END")
+    List<getDocumentsObjectDTO> getGLDocuments(Long userid);
+
 
     @Delete("<script>" +
             "DELETE FROM laborembeddings " +

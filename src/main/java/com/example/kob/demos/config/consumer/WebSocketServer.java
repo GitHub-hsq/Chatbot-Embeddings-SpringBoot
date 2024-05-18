@@ -121,7 +121,7 @@ public class WebSocketServer {
         );
     }
 
-    private void searchEmbeddings(String question, String searchItem, JSONArray data, JSONObject config) {
+    private void searchEmbeddings(String question, String searchItem, JSONArray data, JSONObject config, String questions) {
         try {
             String Persona = userRoleMapper.getUserPersona(this.user.getId());
             searchEmbeddingObjextDTO objextDTO = new searchEmbeddingObjextDTO(searchItem, this.user.getId());
@@ -139,15 +139,16 @@ public class WebSocketServer {
             for (scoreResultDTO object : result) {
                 response.append("Wikipedia article section: ").append(object.getText()).append("\n\n");
             }
-            response.append("Question：").append(JSONObject.parseObject(question).getString("input"));
+           // response.append("Question：").append(JSONObject.parseObject(question).getString("input"));
+            response.append("Question：").append(questions);
            // System.out.println("数据库搜索的内容: \n"+response);
             JSONObject object = new JSONObject();
             object.put("role", "user");
             object.put("content", response);
             data.add(object);// 将合成的内容添加进去后需要把原来的问题删除掉
-            JSONObject object1 = new JSONObject();
-            object1.put("role", "user");
-            object1.put("content", JSONObject.parseObject(question).getString("input") + "\n");
+//            JSONObject object1 = new JSONObject();
+//            object1.put("role", "user");
+//            object1.put("content", JSONObject.parseObject(question).getString("input") + "\n");
            // data.remove(object1);
             searchOpenAI(data, config);
 
@@ -157,7 +158,7 @@ public class WebSocketServer {
         }
     }
 
-    private void handlerEmbeddingData(String datas, JSONArray data, JSONObject config) {// 将数据embedding
+    private void handlerEmbeddingData(String datas, JSONArray data, JSONObject config, String question) {// 将数据embedding
 
         WebClient webClient = WebClient.builder()
                 .baseUrl("https://api.juheai.top")
@@ -174,7 +175,7 @@ public class WebSocketServer {
                 .toEntity(String.class)
                 .subscribe(entity -> {
                     String body = entity.getBody();
-                    searchEmbeddings(datas, setEmbeddingServiceImpl.stringToEmbeddingObject(body), data, config);// 将问题和embedding的结果发送给它处理
+                    searchEmbeddings(datas, setEmbeddingServiceImpl.stringToEmbeddingObject(body), data, config, question);// 将问题和embedding的结果发送给它处理
                 }, error -> {
                     System.err.println("生成embedding出错: " + error.getMessage());
                 });
@@ -196,17 +197,21 @@ public class WebSocketServer {
         }
 
         if("OpenAISendData".equals(requestType)) {// 处理链接数据搜索的请求
+            System.out.println("解析对象后的数据:"+data);
             JSONArray dataArray = data.getJSONArray("messages"); // 解析为JSONArray
             JSONObject dataConfig = data.getJSONObject("config"); // 解析为JSONObject
 
             String question = data.getString("question");
+            String questions = data.getString("questions");
             String embeddingModel = data.getString("embeddingModel");
+
             JSONObject json = new JSONObject();
-            json.put("input", question);
+
+            json.put("input", questions);// 搜索的内容
             json.put("model", embeddingModel);
 
             String jsonString = json.toString();
-            handlerEmbeddingData(jsonString, dataArray, dataConfig);
+            handlerEmbeddingData(jsonString, dataArray, dataConfig, question);
         }
 
     }
