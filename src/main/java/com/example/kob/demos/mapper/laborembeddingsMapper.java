@@ -69,4 +69,7 @@ public interface laborembeddingsMapper extends BaseMapper<laborembeddings> {
             "</script>")
     int deleteGLYDocuments(deleteDocumentsDTO deleteObject);
 
+    @Delete("DELETE FROM laborembeddings WHERE userid = #{userid}")
+    int deleteUserAllDocuments(Long userid);
+
 }

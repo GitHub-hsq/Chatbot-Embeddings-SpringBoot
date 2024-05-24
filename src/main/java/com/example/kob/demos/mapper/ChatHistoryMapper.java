@@ -15,4 +15,7 @@ public interface ChatHistoryMapper extends BaseMapper<chathistory> {
 
     @Delete("DELETE FROM chathistory WHERE userid = #{id} AND datatime < #{datetime}")
     int deleteChatHistory(deleteChatDTO object);
+
+    @Delete("DELETE FROM chathistory WHERE userid = #{id}")
+    int deleteUserAllChatHistory(Long id);
 }

@@ -1,9 +1,7 @@
 package com.example.kob.demos.controller.user.UserPersona;
 
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-import com.example.kob.demos.mapper.RoleMapper;
-import com.example.kob.demos.mapper.UserMapper;
-import com.example.kob.demos.mapper.UserRoleMapper;
+import com.example.kob.demos.mapper.*;
 import com.example.kob.demos.pojo.dto.idDTO;
 import com.example.kob.demos.pojo.role;
 import com.example.kob.demos.pojo.userrole;
@@ -23,6 +21,10 @@ public class EidtUserPersonaController {
     private UserRoleMapper userRoleMapper;
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private laborembeddingsMapper embeddingsMapper;
+    @Autowired
+    private ChatHistoryMapper chatHistoryMapper;
 
     @PostMapping("/api/OrdinaryUserUpgrade")
     Map<String, String> OrdinaryUserUpgrade(@RequestBody idDTO idObject) {
@@ -62,7 +64,9 @@ public class EidtUserPersonaController {
         Map<String, String> result = new HashMap<>();
         try{
             userMapper.deleteById(idObject.getId());// 删除用户
-            userRoleMapper.deleteUser(idObject.getId());
+            userRoleMapper.deleteUser(idObject.getId());// 删除角色
+            embeddingsMapper.deleteUserAllDocuments(idObject.getId());// 删除文档
+            chatHistoryMapper.deleteUserAllChatHistory(idObject.getId());// 删除聊天记录
 
             result.put("status", "success");
             result.put("message", "删除成功");
